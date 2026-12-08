@@ -115,7 +115,7 @@ if ( map_type == "sites"){
 }
 partitions_sel = c(1,2,3,4,5,6) # see block above where morpho is plotted to select regions of interest
 min_coocs= 10
-iter_n <- 1000 # number of random permutations of labels to run 
+iter_n <- 10 # number of random permutations of labels to run 
 
 # initialize results dataframe
 uni_cat <- unique(z$marks$cat)
@@ -128,7 +128,7 @@ r_g_theo <- r_g_theo %>% distinct()
 colnames(r_g_theo) <- c('ct_pairs', 'ord_ct1', 'ord_ct2', 'g')
 
 # collect partition area information
-T_all <- partition_areas(morpho, partitions_sel, map_type)
+T_all <- RC.entropy:::partition_areas(morpho, partitions_sel, map_type)
 T_g <- T_all[[1]]
 rownames(T_g) <- as.character(rownames(T_g))
 r_g_theo$Tg <- T_g[as.character(r_g_theo$g)]
@@ -137,15 +137,15 @@ r_g_theo$Tg <- T_g[as.character(r_g_theo$g)]
 z_real <- z
 #sanity_check_structs(z_real, morpho, partitions_sel, dist) #perform sanity checks, TO DO properly
 if (map_type == "areas") {
-  z_real <- select_points_in_partitions_areas(z_real, morpho, partitions_sel)
+  z_real <- RC.entropy:::select_points_in_partitions_areas(z_real, morpho, partitions_sel)
 }
 if (map_type == "sites") {
-  z_real <- select_points_in_partitions_sites(z_real, partitions_sel)
+  z_real <- RC.entropy:::select_points_in_partitions_sites(z_real, partitions_sel)
 }
 # check distribution of categories across partitions
 table(z_real$marks$marks.partition, z_real$marks$marks.cat)
 
-countpg <- count_coocurrences(z_real, dist)
+countpg <- RC.entropy:::count_coocurrences(z_real, dist)
 countpg$ct_pairs <- NULL
 names(countpg)[names(countpg) == 'n'] <- 'real.counts'
 r_g_theo <- left_join(r_g_theo, countpg, by = c('ord_ct1' = 'ord_ct1', 'ord_ct2' = 'ord_ct2', 'g' = 'g'))
@@ -161,12 +161,12 @@ for (iter in 1:iter_n) {
   
   #sanity_check_structs(z_shuf, morpho, partitions_sel, dist)
   if (map_type == "areas") {
-    z_shuf <- select_points_in_partitions_areas(z_shuf, morpho, partitions_sel)
+    z_shuf <- RC.entropy:::select_points_in_partitions_areas(z_shuf, morpho, partitions_sel)
   }
   if (map_type == "sites") {
-    z_shuf <- select_points_in_partitions_sites(z_shuf, partitions_sel)
+    z_shuf <- RC.entropy:::select_points_in_partitions_sites(z_shuf, partitions_sel)
   }
-  countpg <- count_coocurrences(z_shuf, dist)
+  countpg <- RC.entropy:::count_coocurrences(z_shuf, dist)
   countpg$ct_pairs <- NULL
   names(countpg)[names(countpg) == 'n'] <- paste('rand', iter, sep="_")
   r_g_theo <- left_join(r_g_theo, countpg, by = c('ord_ct1' = 'ord_ct1', 'ord_ct2' = 'ord_ct2', 'g' = 'g'))
@@ -199,8 +199,8 @@ for (rep_sim in reps) {
       group_by(ct_pairs) %>% summarise(sum_n= sum(get(rep_sim)))
   r_allg <- inner_join(r_allg, ncoocs_by_ctpairs, by="ct_pairs")
   r_allg <- arrange(r_allg, ct_pairs, g)
-  r_all_g_fltr <-  prep_b4_calc_H(r_allg, rep_sim, min_coocs)
-  dec_H_rep <- counts_to_H(r_all_g_fltr, T_all)
+  r_all_g_fltr <-  RC.entropy:::prep_b4_calc_H(r_allg, rep_sim, min_coocs)
+  dec_H_rep <- RC.entropy:::counts_to_H(r_all_g_fltr, T_all)
   r_all_g_fltr = dec_H_rep[[1]]
   dec_H_r = dec_H_rep[[2]]
   #store results from this rep in dataframe
@@ -220,28 +220,42 @@ Sort by lowest (most signal) to highest (lowest signal=random) and display just 
 T_star <- T_all[[2]]
 T_tot <- T_all[[3]]
 
-realcnts <- df.real.counts[[1]] %>% 
-  group_by(ct_pairs) %>% 
-  summarise(sum_n = sum(n), RCE = sum(plogtg_p), 
-            g1 = ifelse(g == 1, n, 0), 
-            g2 = ifelse(g == 2, n, 0), 
-            g3 = ifelse(g == 3, n, 0),
-            g4 = ifelse(g == 4, n, 0),
-            g5 = ifelse(g == 5, n, 0),
-            g6 = ifelse(g == 6, n, 0),) %>%  
-  arrange(,RCE)
-realcnts <- realcnts %>%
+#realcnts <- df.real.counts[[1]] %>% 
+#  group_by(ct_pairs) %>% 
+#  summarise(sum_n = sum(n), RCE = sum(plogtg_p), 
+#            g1 = ifelse(g == 1, n, 0), 
+#            g2 = ifelse(g == 2, n, 0), 
+#            g3 = ifelse(g == 3, n, 0),
+#            g4 = ifelse(g == 4, n, 0),
+#            g5 = ifelse(g == 5, n, 0),
+#            g6 = ifelse(g == 6, n, 0),) %>%  
+#  arrange(,RCE)
+#realcnts <- realcnts %>%
+#  group_by(ct_pairs) %>%
+#  summarise(RCE = max(RCE), relRCE= (max(RCE) - log(T_star)) / (log(T_tot) - log(T_star)),
+#            n = max(sum_n),  
+#            g1 = sum(g1), 
+#            g2 = sum(g2), 
+#            g3 = sum(g3),
+#            g4 = sum(g4),
+#            g5 = sum(g5),
+#            g6 = sum(g6)
+#            ) %>% 
+#  arrange(,RCE)
+
+# modified because breaking change in dplyr broke the script
+realcnts <- df.real.counts[[1]] %>%
   group_by(ct_pairs) %>%
-  summarise(RCE = max(RCE), relRCE= (max(RCE) - log(T_star)) / (log(T_tot) - log(T_star)),
-            n = max(sum_n),  
-            g1 = sum(g1), 
-            g2 = sum(g2), 
-            g3 = sum(g3),
-            g4 = sum(g4),
-            g5 = sum(g5),
-            g6 = sum(g6)
-            ) %>% 
-  arrange(,RCE)
+  summarise(sum_n = sum(n),
+            RCE   = sum(plogtg_p),
+            g1    = sum(n[g == 1]),
+            g2    = sum(n[g == 2]),
+            g3    = sum(n[g == 3]),
+            g4    = sum(n[g == 4]),
+            g5    = sum(n[g == 5]),
+            g6    = sum(n[g == 6]),
+            .groups = "drop") %>%
+  arrange(RCE)
 #Fig. 2d
 print(n=150, realcnts)
 ```
@@ -307,7 +321,35 @@ p <- ggplot(df, aes(x=test, y=Hr_rel, fill=test)) +   geom_violin() +
 p
 dev.off() 
 
+```
+```{r}
 
+### BATTY
+
+m <- marks(z_real)                      # data frame of marks
+tab <- table(cat = m$marks.cat, partition = m$marks.partition)
+tab[tab == 0] <- 1                 # replace zeros with 1, else the log function will fail
+frac <- prop.table(tab, margin = 1) # row-wise fractions (each row sums to 1)
+
+Tg <- as.numeric(T_g) 
+res <- frac
+for (j in seq_len(ncol(frac))) {
+  x <- frac[, j]
+  res[, j] <- x * log(Tg[j] / x)
+}
+
+batty_rel_per_category <- rowSums(res) / log(sum(Tg))
+options(digits = 4)
+round(batty_rel_per_category*100, 2)
+round(100*mean(batty_rel_per_category), 2)
+
+## LEIBOVICI
+res <- realcnts[c("ct_pairs","sum_n")]
+res['freq_n'] <- res['sum_n']/sum(res['sum_n'])
+res['Leibo'] <- res['freq_n'] * log(1 / res['freq_n'])
+res
+big_i=2 # the number of categories
+sum(res['Leibo'])/log((big_i*big_i + big_i)/2)
 
 ```
 
