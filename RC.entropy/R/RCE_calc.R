@@ -27,7 +27,7 @@ count_coocurrences <- function(z, dist){
   #plot(as.im(ZLdg), clipwin=owin(xrange= c(0,100), yrange=c(0,100)))
   is_cooc <- ZLdg
   is_cooc[lower.tri(is_cooc)] <- 0 # matrix is symmetrical so co-occurences are double counted as ind1-ind2 and ind2-ind1, remove lower triangle
-  is_cooc[diag(is_cooc)] <- 0 # remove diagonal to avoid counting self-links ind1-ind1
+  diag(is_cooc) <- 0 # remove diagonal to avoid counting self-links ind1-ind1
   #plot(as.im(is_cooc), clipwin=owin(xrange= c(0,100), yrange=c(0,100)))
   numing <- as.numeric(in_g)
   whichg <- matrix(numing, nrow=length(numing), ncol=length(numing), byrow=TRUE)
