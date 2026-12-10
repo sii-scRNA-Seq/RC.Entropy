@@ -509,7 +509,7 @@ if ( map_type == "sites"){
 }
 partitions_sel = c(1,3) # see block above where morpho is plotted to select regions of interest
 min_coocs= 50
-iter_n <- 1 # number of random permutations of labels to run 
+iter_n <- 1000 # number of random permutations of labels to run 
 
 # initialize results dataframe
 uni_cat <- unique(z$marks$cat)
@@ -607,6 +607,7 @@ write.csv(real.counts.ordered,  paste(workdir, "real.counts.Hr_rel.csv", sep="/"
 
 Decomposed RCE's
 Sort by lowest (most signal) to highest (lowest signal=random) and display just the top pairs
+
 ```{r}
 T_star <- T_all[[2]]
 T_tot <- T_all[[3]]

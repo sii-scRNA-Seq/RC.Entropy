@@ -206,7 +206,7 @@ if ( map_type == "sites"){
   morpho <- NULL
 }
 min_coocs= 3
-iter_n <- 10
+iter_n <- 1000
 partitions_sel <- c(1, 2, 3)
 
 

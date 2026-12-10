@@ -115,7 +115,7 @@ if ( map_type == "sites"){
 }
 partitions_sel = c(1,2,3,4,5,6) # see block above where morpho is plotted to select regions of interest
 min_coocs= 10
-iter_n <- 10 # number of random permutations of labels to run 
+iter_n <- 1000 # number of random permutations of labels to run 
 
 # initialize results dataframe
 uni_cat <- unique(z$marks$cat)
