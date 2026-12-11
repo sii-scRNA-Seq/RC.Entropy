@@ -27,7 +27,7 @@ count_coocurrences <- function(z, dist){
   #plot(as.im(ZLdg), clipwin=owin(xrange= c(0,100), yrange=c(0,100)))
   is_cooc <- ZLdg
   is_cooc[lower.tri(is_cooc)] <- 0 # matrix is symmetrical so co-occurences are double counted as ind1-ind2 and ind2-ind1, remove lower triangle
-  is_cooc[diag(is_cooc)] <- 0 # remove diagonal to avoid counting self-links ind1-ind1
+  diag(is_cooc) <- 0 # remove diagonal to avoid counting self-links ind1-ind1
   #plot(as.im(is_cooc), clipwin=owin(xrange= c(0,100), yrange=c(0,100)))
   numing <- as.numeric(in_g)
   whichg <- matrix(numing, nrow=length(numing), ncol=length(numing), byrow=TRUE)
@@ -67,6 +67,9 @@ prep_b4_calc_H <- function(df, rep_sim, min_coocs){
   df <- df %>% dplyr::filter(sum_n >0)
   nb_pairs <- length(unique(df$ct_pairs))
 
+  # Apply the minimum to observed counts before adding pseudocounts
+  df <- df %>% dplyr::filter(sum_n >= min_coocs)
+
   # replace NA's by 0 to prepare to add 1
   df$n[is.na(df$n)] <- 0
 
@@ -82,9 +85,6 @@ prep_b4_calc_H <- function(df, rep_sim, min_coocs){
   ncoocs_by_ctpairs <-  df[,c("ct_pairs", "n_mod")] %>% # Count the total number of cells from each co-occurence (across all partitions)
     dplyr::group_by(ct_pairs) %>% dplyr::summarise(sum_n_mod= sum(n_mod))
   df <- dplyr::inner_join(df, ncoocs_by_ctpairs, by="ct_pairs")
-
-  # remove pairs where total occurences less than set minimum
-  df <-  df %>% dplyr::filter( sum_n_mod > min_coocs)
 
   df["n"] <- df["n_mod"]
   df["sum_n"] <- df["sum_n_mod"]
