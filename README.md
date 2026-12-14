@@ -77,7 +77,6 @@ Processed data for the Alzheimer example are on Zenodo: https://doi.org/10.5281/
 
 ## Limitations
 
-* The current implementation handles up to 46,340 points, because it stores n × n distance matrices.
 * Pairs with very few co-occurrences give unstable entropy values; set `min_coocs` accordingly.
 * Results depend on the choice of partition and of `d`, which should be guided by prior knowledge of the system.
 
