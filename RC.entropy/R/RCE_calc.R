@@ -1,5 +1,4 @@
 
-## does not work for more than sqrt(.Machine$integer.max) = 46340 points
 ## does not consider distances between 2 points, as long as their distance is less than dist
 
 #' @importFrom magrittr %>%
@@ -12,30 +11,14 @@ count_coocurrences <- function(z, dist){
   I = length(table(ct)) # total number of categories observed in partitions_sel
   coocs_theo <- (I*I +I)/2 # maximum number of different possible co-occurences that could be observed for m=2
 
-  # 1. calculate pseudo-adjacency matrix
-  eucl <- spatstat.geom::pairdist(data)  # matrix of pair-wise euclidian distances between cells
-  inradius <- (eucl <= dist) # matrix of pairs of cells at a distance less than threshold = pseudo-adjacency matrix (diagonal is 1)
-
-  # 2. identify which pairs are in the same partition, and in which partition
-  # creates n-by-n matrix where intersections are either 0 (not in the same partition) or the partition number e.g 1, 2...(ID)
+  # 1-3. find the pairs of distinct points at a distance of at most dist, each pair listed once,
+  # and keep those whose two points fall in the same partition (no n-by-n matrix is built)
+  close <- spatstat.geom::closepairs(data, rmax = dist, twice = FALSE, what = "indices")
   in_g <- data$marks$marks.partition
-  sameg <- outer(in_g, in_g, "==") # matrix of pairs of cells that fall in the same partition
+  same <- in_g[close$i] == in_g[close$j] # TRUE where both points of the pair are in the same partition
+  coocs <- cbind(close$i[same], close$j[same]) # one row per co-occurrence: indices of the two points
 
-  # 3. Hadamard product of adjacency matrix and partition matrix
-  # creates n-by-n matrix where intersections are either 0 (not in the same partition) or the partition number e.g 1, 2...(ID)
-  ZLdg = inradius * sameg #ignore distances, gives diagonal of 1's
-  #plot(as.im(ZLdg), clipwin=owin(xrange= c(0,100), yrange=c(0,100)))
-  is_cooc <- ZLdg
-  is_cooc[lower.tri(is_cooc)] <- 0 # matrix is symmetrical so co-occurences are double counted as ind1-ind2 and ind2-ind1, remove lower triangle
-  diag(is_cooc) <- 0 # remove diagonal to avoid counting self-links ind1-ind1
-  #plot(as.im(is_cooc), clipwin=owin(xrange= c(0,100), yrange=c(0,100)))
-  numing <- as.numeric(in_g)
-  whichg <- matrix(numing, nrow=length(numing), ncol=length(numing), byrow=TRUE)
-  cooc_byg <- is_cooc * whichg # puts the partition number (ID) where previously there was 1 indicating the 2 cells are in the same partition g
-  #plot(as.im(cooc_byg), clipwin=owin(xrange= c(0,100), yrange=c(0,100)))
-
-  # 4. find the points in the partitions of interest and their marks
-  coocs <- which(cooc_byg != 0, arr.ind = T) #gives index position as row / col of all non-zero values in is_cooc
+  # 4. find the marks of the points in each co-occurrence
   ct1 <- ct[coocs[,1]] # position in row of all-vs-all matrix
   ct2 <- ct[coocs[,2]] # position in column of all-vs-all matrix
   ord_ct1 <- pmin(ct1, ct2)
